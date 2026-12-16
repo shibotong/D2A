@@ -42,52 +42,47 @@ extension ImageProviding {
 class ImageProvider: ImageProviding {
     static let shared = ImageProvider()
     
-    private let fileManager: FileManager
+    private let fileManager: any D2AFileManaging
     private let logger: D2ALogger
-    private let groupName: String
     
-    init(fileManager: FileManager = .default,
-         groupName: String = GROUP_NAME,
+    init(fileManager: D2AFileManaging = D2AFileManager.shared,
          logger: D2ALogger = .shared) {
         self.fileManager = fileManager
-        self.groupName = groupName
         self.logger = logger
     }
     
     func read(type: ImageCacheType, id: String, fileExtension: FileExtension) -> UIImage? {
-        guard let docDir = fileManager.containerURL(forSecurityApplicationGroupIdentifier: groupName) else {
-            logger.error("Not able to find doc directory with group name: \(groupName)", category: .image)
-            return nil
+        let folder: ImageFolder
+        switch type {
+        case .item:
+            folder = .item
+        case .avatar:
+            folder = .avatar
+        case .ability:
+            folder = .ability
+        case .teamIcon:
+            folder = .teamIcon
+        case .league:
+            folder = .league
         }
-        let imageURL = docDir.appendingPathComponent(type.rawValue).appendingPathComponent("\(id).\(fileExtension.rawValue)", isDirectory: false)
-        let newImage = UIImage(contentsOfFile: imageURL.path)
-        return newImage
+        return fileManager.read(folder: folder, key: id, fileExtension: fileExtension)
     }
     
     func save(_ image: UIImage, type: ImageCacheType, id: String, fileExtension: FileExtension) {
-        guard let docDir = fileManager.containerURL(forSecurityApplicationGroupIdentifier: GROUP_NAME) else {
-            logger.error("Not able to find doc directory with group name: \(groupName)", category: .image)
-            return
+        let folder: ImageFolder
+        switch type {
+        case .item:
+            folder = .item
+        case .avatar:
+            folder = .avatar
+        case .ability:
+            folder = .ability
+        case .teamIcon:
+            folder = .teamIcon
+        case .league:
+            folder = .league
         }
-        
-        let imageFolder = docDir.appendingPathComponent(type.rawValue)
-        do {
-            try fileManager.createDirectory(
-                at: imageFolder,
-                withIntermediateDirectories: true,
-                attributes: nil)
-            let imageURL = imageFolder.appendingPathComponent("\(id).\(fileExtension)", isDirectory: false)
-            var imageData: Data?
-            if fileExtension == .jpg {
-                imageData = image.jpegData(compressionQuality: 1.0)
-            }
-            if fileExtension == .png {
-                imageData = image.pngData()
-            }
-            try imageData?.write(to: imageURL)
-        } catch {
-            logger.error("Failed to save image \(id). error: \(error)", category: .image)
-        }
+        try? fileManager.save(image, folder: folder, key: id, fileExtension: fileExtension)
     }
     
     func load(urlString: String) async -> UIImage? {
