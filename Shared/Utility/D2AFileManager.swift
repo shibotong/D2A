@@ -31,14 +31,22 @@ class D2AFileManager: D2AFileManaging {
     private let docDir: URL
     
     init(fileManager: FileManager = .default,
-         groupName: String = GROUP_NAME) {
+         groupName: String = GROUP_NAME,
+         containerURLProvider: ((String) -> URL?)? = nil) {
         self.fileManager = fileManager
-        guard let docDir = fileManager.containerURL(forSecurityApplicationGroupIdentifier: groupName) else {
+        
+        let containerURL = containerURLProvider?(groupName)
+        ?? fileManager.containerURL(
+            forSecurityApplicationGroupIdentifier: groupName
+        )
+        
+        guard let containerURL else {
             assertionFailure("\(groupName) doesn't exist for file manager")
             self.docDir = fileManager.temporaryDirectory
             return
         }
-        self.docDir = docDir
+        
+        self.docDir = containerURL
     }
     
     func read(folder: ImageFolder, key: String, fileExtension: FileExtension) -> UIImage? {
